@@ -220,7 +220,7 @@ fn restore_all_preview_uses_original_directories_and_skips_existing_sessions() {
     std::fs::create_dir(&dir_a).unwrap();
     std::fs::create_dir(&dir_b).unwrap();
 
-    let existing_session = transcript("ses_existing"); // /test inexistant, ignoré car déjà présent
+    let existing_session = transcript("ses_existing");
     let parent_session = with_directory(transcript("ses_parent"), &dir_a);
     let child_session = with_directory(child("ses_child", "ses_parent"), &dir_a);
     let other_session = with_directory(transcript("ses_other"), &dir_b);
@@ -344,13 +344,12 @@ fn restore_all_supports_fallback_directory_and_global_directory_override() {
     }
 
     let s_existing = with_directory(transcript("ses_existing_dir"), &existing_dir);
-    let s_missing = transcript("ses_missing_dir"); // /test n'existe pas
+    let s_missing = transcript("ses_missing_dir");
     let mut s_null = transcript("ses_null_dir");
     s_null["info"]["location"]["directory"] = Value::Null;
     fixture.backup(&[s_existing, s_missing, s_null]);
 
     let source = MockSource::new(vec![]);
-    // Sans --directory ni --fallback-directory : échec avant tout import.
     let error = fixture
         .repo
         .restore_all(
@@ -364,7 +363,6 @@ fn restore_all_supports_fallback_directory_and_global_directory_override() {
     assert!(error.to_string().contains("--fallback-directory"));
     assert!(source.imports.borrow().is_empty());
 
-    // Conflit entre --directory et --fallback-directory refusé.
     assert!(
         fixture
             .repo
@@ -379,7 +377,6 @@ fn restore_all_supports_fallback_directory_and_global_directory_override() {
             .is_err()
     );
 
-    // Avec --fallback-directory : les dossiers existants sont conservés, les absents basculent.
     let report = fixture
         .repo
         .restore_all(
@@ -404,7 +401,6 @@ fn restore_all_supports_fallback_directory_and_global_directory_override() {
         json!(fallback_dir.canonicalize().unwrap())
     );
 
-    // Avec --directory : toutes les sessions vont dans le dossier cible.
     let report = fixture
         .repo
         .restore_all(

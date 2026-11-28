@@ -1,5 +1,3 @@
-"""Check the intentionally small set of CI inputs without installing packages."""
-
 import re
 import sys
 import tomllib

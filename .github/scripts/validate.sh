@@ -36,7 +36,7 @@ print("Outbound network probe was blocked.")
 PY
   rustup run "$toolchain" cargo fmt --all -- --check
   rustup run "$toolchain" cargo clippy --all-targets --frozen -- -D warnings
-  rustup run "$toolchain" cargo test --all-targets --frozen
+  rustup run "$toolchain" cargo test --all-targets --frozen -- --test-threads=1
   exit
 fi
 
@@ -58,14 +58,11 @@ environment=(
 
 case "$(uname -s)" in
   Linux)
-    # A fresh network namespace, an unprivileged UID, no supplementary groups,
-    # and no-new-privileges keep build scripts away from network and sudo/Docker.
     exec sudo -- unshare --net -- \
       setpriv --reuid="$(id -u)" --regid="$(id -g)" --clear-groups --no-new-privs \
       env -i "${environment[@]}" bash "$script" --inner
     ;;
   Darwin)
-    # The profile is inherited by child processes. Fail rather than run without it.
     exec sandbox-exec -p '(version 1)(allow default)(deny network*)' \
       env -i "${environment[@]}" bash "$script" --inner
     ;;

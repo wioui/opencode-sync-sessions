@@ -83,8 +83,6 @@ pub(crate) fn ensure_backup_folder(repo: &Repository) -> Result<()> {
     Ok(())
 }
 
-// Only credential-free HTTPS and SSH Git URLs are supported. Git credentials
-// belong in the credential helper or SSH agent, never in the tracked config.
 pub(crate) fn validate_remote(remote: &str) -> Result<()> {
     let invalid = || {
         SyncError::new(

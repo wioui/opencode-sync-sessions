@@ -1,5 +1,3 @@
-"""Query OSV using only public package names/versions from Cargo.lock."""
-
 import json
 import re
 import sys

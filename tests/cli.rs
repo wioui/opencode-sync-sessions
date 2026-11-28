@@ -9,9 +9,6 @@ use std::sync::{Mutex, MutexGuard};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
-// Forked children can briefly inherit another thread's writable executable FD
-// before exec closes it, causing ETXTBSY on Linux. Serialize fixture lifetimes
-// so copying/writing executables cannot overlap another fixture's child launch.
 static EXECUTABLE_FIXTURES: Mutex<()> = Mutex::new(());
 
 struct Fixture {

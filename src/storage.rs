@@ -41,8 +41,6 @@ pub(crate) fn format_timestamp(timestamp: OffsetDateTime) -> Result<String> {
 }
 
 pub(crate) fn json_bytes(value: &Value) -> Result<Vec<u8>> {
-    // Canonical JSON: sorted keys, UTF-8, two-space indentation and newline.
-    // arbitrary_precision preserves large numbers in message payloads.
     let mut bytes = serde_json::to_vec_pretty(value)?;
     bytes.push(b'\n');
     Ok(bytes)
@@ -227,7 +225,6 @@ impl Repository {
             return Err(SyncError::new("Invalid transcript path."));
         }
         let path = self.root.join(relative);
-        // Reject broken symlinks too: canonicalize alone cannot resolve them.
         for candidate in [self.sessions_dir(), path.clone()] {
             match fs::symlink_metadata(candidate) {
                 Ok(metadata) if metadata.file_type().is_symlink() => {
@@ -296,7 +293,6 @@ impl Repository {
             {
                 continue;
             }
-            // Recover orphaned exports, including interrupted JSON/gzip transitions.
             let transcript = self.read_transcript(&relative)?;
             let raw = json_bytes(&transcript)?;
             let mut record = records

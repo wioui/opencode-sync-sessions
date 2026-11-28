@@ -26,7 +26,6 @@ impl<'a, R: CommandRunner> LaunchAgent<'a, R> {
         let home = dirs::home_dir().ok_or_else(|| SyncError::new("Home directory not found."))?;
         let executable = std::env::current_exe()?.canonicalize()?;
         #[cfg(unix)]
-        // SAFETY: getuid has no pointers or preconditions and does not mutate state.
         let uid = unsafe { libc::getuid() };
         #[cfg(not(unix))]
         let uid = 0;

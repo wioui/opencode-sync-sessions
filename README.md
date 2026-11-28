@@ -88,7 +88,7 @@ Append `--apply` to import the fictional example and its child session. Never us
 ```sh
 cargo fmt --all -- --check
 cargo clippy --all-targets --locked -- -D warnings
-cargo test --all-targets --locked
+cargo test --all-targets --locked -- --test-threads=1
 ```
 
 Tests use synthetic data, a fake OpenCode CLI and local Git remotes. CI runs on macOS and Linux without repository credentials or third-party actions; compilation and tests run offline in a network-isolated environment. See [maintenance guidance](docs/maintaining.md) for repository controls and dependency checks.

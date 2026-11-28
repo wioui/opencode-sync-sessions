@@ -83,8 +83,6 @@ impl ProcessRunner {
 
 impl CommandRunner for ProcessRunner {
     fn run(&self, spec: &CommandSpec) -> Result<CommandOutput> {
-        // Capture to files, not pipes: some OpenCode versions truncate large
-        // exports when writing to a pipe.
         let mut stdout = self.output_file()?;
         let stderr = self.output_file()?;
         let mut child = Command::new(&spec.program)
@@ -132,8 +130,6 @@ impl CommandRunner for ProcessRunner {
 pub(crate) fn checked(runner: &impl CommandRunner, spec: &CommandSpec) -> Result<CommandOutput> {
     let output = runner.run(spec)?;
     if output.code != Some(0) {
-        // Never expose raw output or arbitrary arguments: they may contain
-        // transcripts, secrets, or authenticated URLs.
         let action = spec
             .args
             .first()

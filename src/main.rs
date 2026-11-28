@@ -15,8 +15,12 @@ use serde_json::{Value, json};
     about = "Back up and restore OpenCode V2 sessions using your own private Git repository."
 )]
 struct Cli {
-    /// Backup folder (or OPENCODE_SYNC_REPO); separate from the source checkout.
-    #[arg(long, global = true, env = "OPENCODE_SYNC_REPO")]
+    #[arg(
+        long,
+        global = true,
+        env = "OPENCODE_SYNC_REPO",
+        help = "Backup folder (or OPENCODE_SYNC_REPO); separate from the source checkout"
+    )]
     repo: Option<PathBuf>,
     #[command(subcommand)]
     command: Commands,
@@ -24,65 +28,82 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Commands {
-    /// Initialize a separate backup folder; no conversations are exported.
+    #[command(about = "Initialize a separate backup folder; no conversations are exported")]
     Init {
-        /// HTTPS or SSH URL of your own private Git repository.
-        #[arg(long, required_unless_present = "local_only", requires = "private")]
+        #[arg(
+            long,
+            required_unless_present = "local_only",
+            requires = "private",
+            help = "HTTPS or SSH URL of your own private Git repository"
+        )]
         remote: Option<String>,
-        /// Confirm you have checked that the remote is private (not automatically verified).
-        #[arg(long, requires = "remote")]
+        #[arg(
+            long,
+            requires = "remote",
+            help = "Confirm you have checked that the remote is private (not automatically verified)"
+        )]
         private: bool,
-        /// Keep backups on this device without a remote.
-        #[arg(long, conflicts_with_all = ["remote", "private"])]
+        #[arg(long, conflicts_with_all = ["remote", "private"], help = "Keep backups on this device without a remote")]
         local_only: bool,
     },
-    /// Export new/changed sessions, then commit and push to your configured remote.
+    #[command(
+        about = "Export new/changed sessions, then commit and push to your configured remote"
+    )]
     Sync {
-        /// Re-export every local session.
-        #[arg(long)]
+        #[arg(long, help = "Re-export every local session")]
         force: bool,
-        /// Commit locally without contacting the remote.
-        #[arg(long)]
+        #[arg(long, help = "Commit locally without contacting the remote")]
         no_push: bool,
-        /// Skip if a full remote backup already succeeded today.
-        #[arg(long)]
+        #[arg(long, help = "Skip if a full remote backup already succeeded today")]
         scheduled: bool,
     },
-    /// Show backup and automatic scheduling status.
+    #[command(about = "Show backup and automatic scheduling status")]
     Status,
-    /// List backed-up sessions.
+    #[command(about = "List backed-up sessions")]
     List {
-        /// Filter by title, ID, or original directory.
-        #[arg(long)]
+        #[arg(long, help = "Filter by title, ID, or original directory")]
         search: Option<String>,
     },
-    /// Restore one or all sessions into OpenCode (preview by default).
+    #[command(about = "Restore one or all sessions into OpenCode (preview by default)")]
     Restore {
-        /// Session ID (omit with --all).
-        #[arg(required_unless_present = "all", conflicts_with = "all")]
+        #[arg(
+            required_unless_present = "all",
+            conflicts_with = "all",
+            help = "Session ID (omit with --all)"
+        )]
         session_id: Option<String>,
-        /// Restore every backed-up session, skipping IDs already in OpenCode.
-        #[arg(long)]
+        #[arg(
+            long,
+            help = "Restore every backed-up session, skipping IDs already in OpenCode"
+        )]
         all: bool,
-        /// Target project directory (current directory for one session; overrides all with --all).
-        #[arg(long)]
+        #[arg(
+            long,
+            help = "Target project directory (current directory for one session; overrides all with --all)"
+        )]
         directory: Option<PathBuf>,
-        /// With --all: use this existing directory when an original directory is missing.
-        #[arg(long, requires = "all", conflicts_with = "directory")]
+        #[arg(
+            long,
+            requires = "all",
+            conflicts_with = "directory",
+            help = "With --all: use this existing directory when an original directory is missing"
+        )]
         fallback_directory: Option<PathBuf>,
-        /// Include descendants (already included with --all).
-        #[arg(long, conflicts_with = "all")]
+        #[arg(
+            long,
+            conflicts_with = "all",
+            help = "Include descendants (already included with --all)"
+        )]
         children: bool,
-        /// Import sessions instead of only previewing.
-        #[arg(long)]
+        #[arg(long, help = "Import sessions instead of only previewing")]
         apply: bool,
     },
-    /// Enable daily automatic backups on macOS after a successful remote backup.
+    #[command(about = "Enable daily automatic backups on macOS after a successful remote backup")]
     InstallAgent {
         #[arg(long, default_value_t = DEFAULT_INTERVAL_SECONDS)]
         interval: u64,
     },
-    /// Disable the macOS automatic backup job.
+    #[command(about = "Disable the macOS automatic backup job")]
     UninstallAgent,
 }
 
@@ -218,7 +239,6 @@ fn execute(cli: Cli) -> Result<u8> {
 
 fn main() -> ExitCode {
     #[cfg(unix)]
-    // SAFETY: applied at startup, before any threads or files are created.
     unsafe {
         libc::umask(0o077);
     }

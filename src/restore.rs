@@ -39,7 +39,6 @@ impl Repository {
             )));
         }
         let order = import_order(records, sid, options.children)?;
-        // Validate every planned transcript before the first import.
         for item in &order {
             self.validate_restore_transcript(records, item)?;
         }
@@ -114,7 +113,6 @@ impl Repository {
             }
         }
 
-        // Validate all planned transcripts and target directories before importing.
         let mut directories = BTreeMap::new();
         let mut missing_directories = BTreeSet::new();
         for item in &order {
@@ -332,7 +330,6 @@ fn topological_order(
     let mut order = Vec::new();
     let mut visiting = HashSet::new();
     let mut visited = HashSet::new();
-    // Iterative traversal avoids overflowing the stack on deep parent chains.
     for selected in selected {
         let mut stack = vec![(selected, false)];
         while let Some((current, expanded)) = stack.pop() {

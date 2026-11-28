@@ -238,8 +238,6 @@ struct LocalGit;
 #[cfg(unix)]
 impl CommandRunner for LocalGit {
     fn run(&self, spec: &CommandSpec) -> Result<CommandOutput> {
-        // URL checks are mocked; commits and pushes use a real local bare
-        // repository, never the network.
         if args(spec).starts_with(&["remote".into(), "get-url".into()]) {
             return Ok(CommandOutput::success(TEST_REMOTE_URL.as_bytes()));
         }

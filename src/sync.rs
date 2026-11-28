@@ -39,12 +39,10 @@ impl Repository {
                 json!({"skipped": true, "reason": "A complete remote backup already succeeded today (UTC)."}),
             );
         }
-        // Validate the destination BEFORE reading or exporting conversations.
         git.prepare(self, options.push)?;
         self.save_state(json!({"last_attempt_at": utc_now(), "phase": "export"}))?;
         let result = self.sync_inner(source, git, options);
         if let Err(error) = &result {
-            // Preserve the original error if saving its details also fails.
             let _ = self.save_state(json!({"phase": "error", "last_error": error.to_string(), "last_error_at": utc_now()}));
         }
         result

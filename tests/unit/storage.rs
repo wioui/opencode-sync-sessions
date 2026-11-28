@@ -155,7 +155,6 @@ fn recovers_interrupted_extension_transition() {
         index["sessions"]["ses_test"]["file"],
         "sessions/ses_test.json.gz"
     );
-    // La récupération ne réécrit pas l'index avant la prochaine sync.
     assert_eq!(
         read_json(&fixture.repo.index_path()).unwrap()["sessions"]["ses_test"]["file"],
         "sessions/ses_test.json"

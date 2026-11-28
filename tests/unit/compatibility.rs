@@ -15,7 +15,6 @@ fn lock_uses_exclusive_nonblocking_flock() {
         .mode(0o600)
         .open(fixture.repo.root().join(".lock"))
         .unwrap();
-    // SAFETY: the descriptor belongs to a live File; flock takes no pointers.
     assert_eq!(
         unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) },
         0

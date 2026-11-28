@@ -125,8 +125,6 @@ impl<'a, R: CommandRunner> Git<'a, R> {
     }
 
     fn check_remote(&self, repo: &Repository, expected: &str) -> Result<()> {
-        // Check effective fetch AND push URLs, including Git URL rewrites.
-        // Never silently add a default remote or publish to a changed destination.
         for args in [
             vec!["remote", "get-url", "--all", "origin"],
             vec!["remote", "get-url", "--push", "--all", "origin"],
@@ -196,8 +194,6 @@ impl<R: CommandRunner> GitBackend for Git<'_, R> {
         let tracked = self.command(repo, &["ls-files", "-z"], 300)?;
         for name in nul_names(&tracked)?.into_iter().chain(staged_names) {
             if let Some(sid) = session_file_id(name) {
-                // Deletion is only allowed when replacing JSON with gzip (or
-                // vice versa), with the replacement already written and indexed.
                 if !repo.session_path(name)?.is_file() {
                     let replacement = records.get(sid).and_then(|record| record["file"].as_str());
                     if !replacement
@@ -274,7 +270,6 @@ impl<R: CommandRunner> GitBackend for Git<'_, R> {
             let head = self.command(repo, &["rev-parse", "HEAD"], 300)?;
             let head = text(&head)?.trim();
             if remote_head != Some(head) {
-                // No force-push, automatic pull, or rewriting remote history.
                 self.ensure_repo(repo, true)?;
                 self.command(repo, &["push", "-u", "origin", "main"], 1800)?;
                 pushed = true;
