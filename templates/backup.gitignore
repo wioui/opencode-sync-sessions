@@ -1,0 +1,10 @@
+.state.json
+.lock
+logs/
+tmp/
+target/
+.DS_Store
+*.writing-*
+.writing-*
+.env
+.env.*

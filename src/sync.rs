@@ -1,0 +1,130 @@
+use std::collections::HashSet;
+
+use chrono::{DateTime, Local};
+use serde_json::{Value, json};
+
+use crate::storage::{info_id, session_meta, utc_now};
+use crate::{GitBackend, Repository, Result, SessionSource};
+
+#[derive(Clone, Copy, Debug)]
+pub struct SyncOptions {
+    pub force: bool,
+    pub push: bool,
+    pub scheduled: bool,
+}
+
+impl Default for SyncOptions {
+    fn default() -> Self {
+        Self {
+            force: false,
+            push: true,
+            scheduled: false,
+        }
+    }
+}
+
+impl Repository {
+    pub fn sync(
+        &self,
+        source: &impl SessionSource,
+        git: &impl GitBackend,
+        options: SyncOptions,
+    ) -> Result<Value> {
+        let _lock = self.lock()?;
+        if options.scheduled
+            && let Some(last_success) = self.load_state()?["last_success_at"].as_str()
+        {
+            let last_success = DateTime::parse_from_rfc3339(last_success)
+                .map_err(|_| crate::SyncError::new("Invalid last-backup timestamp."))?;
+            if last_success.with_timezone(&Local).date_naive() == Local::now().date_naive() {
+                return Ok(
+                    json!({"skipped": true, "reason": "A complete remote backup already succeeded today."}),
+                );
+            }
+        }
+        // Validate the destination BEFORE reading or exporting conversations.
+        git.prepare(self, options.push)?;
+        self.save_state(json!({"last_attempt_at": utc_now(), "phase": "export"}))?;
+        let result = self.sync_inner(source, git, options);
+        if let Err(error) = &result {
+            // Preserve the original error if saving its details also fails.
+            let _ = self.save_state(json!({"phase": "error", "last_error": error.to_string(), "last_error_at": utc_now()}));
+        }
+        result
+    }
+
+    fn sync_inner(
+        &self,
+        source: &impl SessionSource,
+        git: &impl GitBackend,
+        options: SyncOptions,
+    ) -> Result<Value> {
+        let mut index = self.load_index()?;
+        let live_sessions = source.list_sessions()?;
+        let mut live_ids = HashSet::new();
+        let mut exported = 0;
+        let mut errors = Vec::new();
+        self.save_index(&index)?;
+
+        for (position, info) in live_sessions.iter().enumerate() {
+            let sid = info_id(info)?;
+            live_ids.insert(sid.to_owned());
+            let existing = index["sessions"].get(sid);
+            if !options.force && !self.needs_export(info, existing)? {
+                index["sessions"][sid]["present_locally"] = json!(true);
+            } else {
+                let export: Result<Value> = (|| {
+                    let transcript = source.export_session(sid)?;
+                    let mut record = session_meta(&transcript["info"])?;
+                    let stored = self.write_transcript(sid, &transcript)?;
+                    record.extend(json!({
+                        "present_locally": true, "file": stored.file,
+                        "sha256": stored.sha256, "bytes": stored.bytes, "backed_up_at": utc_now(),
+                    }).as_object().expect("objet JSON").clone());
+                    Ok(Value::Object(record))
+                })();
+                match export {
+                    Ok(record) => {
+                        index["sessions"][sid] = record;
+                        exported += 1;
+                        self.save_index(&index)?;
+                    }
+                    Err(error) if error.recoverable_export_error() => {
+                        errors.push(format!("{sid}: {error}"))
+                    }
+                    Err(error) => return Err(error),
+                }
+            }
+            self.save_state(json!({"progress": {
+                "processed": position + 1, "scanned": live_sessions.len(),
+                "exported": exported, "errors": errors.len(),
+            }}))?;
+        }
+
+        let records = index["sessions"].as_object_mut().expect("validated index");
+        for (sid, record) in records.iter_mut() {
+            record["present_locally"] = json!(live_ids.contains(sid));
+        }
+        let total = records.len();
+        self.save_index(&index)?;
+        self.save_state(json!({"phase": if options.push { "git-push" } else { "git-commit" }}))?;
+        let git_report = git.commit_and_push(self, options.push)?;
+        let report = json!({
+            "scanned": live_sessions.len(), "exported": exported, "total_backed_up": total,
+            "committed": git_report.committed, "pushed": git_report.pushed,
+            "errors": errors, "synced_at": utc_now(),
+        });
+        let mut state_update = json!({
+            "phase": if errors.is_empty() { "done" } else { "partial" },
+            "last_report": report, "last_error": errors.first(),
+        });
+        if errors.is_empty() {
+            state_update["last_local_success_at"] = report["synced_at"].clone();
+            if options.push {
+                state_update["last_success_at"] = report["synced_at"].clone();
+            }
+        }
+        self.save_state(state_update)?;
+        Ok(report)
+    }
+}

@@ -1,0 +1,14 @@
+/target/
+/sessions/
+/index.json
+/opencode-sync.json
+.state.json
+.lock
+logs/
+tmp/
+.DS_Store
+*.writing-*
+.writing-*
+.env
+.env.*
+!.env.example

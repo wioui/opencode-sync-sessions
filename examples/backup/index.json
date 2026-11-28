@@ -1,0 +1,36 @@
+{
+  "format": "opencode-git-sync",
+  "sessions": {
+    "ses_example": {
+      "archived": false,
+      "backed_up_at": "2025-01-01T00:00:03Z",
+      "bytes": 988,
+      "created": 1735689600000,
+      "directory": "/example/project",
+      "file": "sessions/ses_example.json",
+      "id": "ses_example",
+      "parent_id": null,
+      "present_locally": false,
+      "project_id": "global",
+      "sha256": "ad6e579de283d52c93b3188cbcb42b3edb6d0b9a852728caae25e7daf0aa24a6",
+      "title": "Synthetic example: back up and restore a conversation",
+      "updated": 1735689601000
+    },
+    "ses_example_child": {
+      "archived": false,
+      "backed_up_at": "2025-01-01T00:00:03Z",
+      "bytes": 746,
+      "created": 1735689602000,
+      "directory": "/example/project",
+      "file": "sessions/ses_example_child.json",
+      "id": "ses_example_child",
+      "parent_id": "ses_example",
+      "present_locally": false,
+      "project_id": "global",
+      "sha256": "a4bc8e329212572e3c283710aabbdd00aa66923f0fb4b69bc831c9d18a4e677d",
+      "title": "Synthetic child session: demonstrate parent-first restore",
+      "updated": 1735689602000
+    }
+  },
+  "version": 1
+}

@@ -1,0 +1,35 @@
+{
+  "info": {
+    "cost": 0,
+    "id": "ses_example_child",
+    "location": {
+      "directory": "/example/project"
+    },
+    "parentID": "ses_example",
+    "projectID": "global",
+    "time": {
+      "created": 1735689602000,
+      "updated": 1735689602000
+    },
+    "title": "Synthetic child session: demonstrate parent-first restore",
+    "tokens": {
+      "cache": {
+        "read": 0,
+        "write": 0
+      },
+      "input": 0,
+      "output": 0,
+      "reasoning": 0
+    }
+  },
+  "messages": [
+    {
+      "id": "msg_example_child_user",
+      "text": "This fictional child session only demonstrates restoring a parent before its sub-session.",
+      "time": {
+        "created": 1735689602000
+      },
+      "type": "user"
+    }
+  ]
+}

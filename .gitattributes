@@ -1,0 +1,3 @@
+* text=auto eol=lf
+sessions/*.json text eol=lf
+sessions/*.json.gz binary

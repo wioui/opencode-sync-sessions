@@ -1,0 +1,42 @@
+{
+  "info": {
+    "cost": 0,
+    "id": "ses_example",
+    "location": {
+      "directory": "/example/project"
+    },
+    "projectID": "global",
+    "time": {
+      "created": 1735689600000,
+      "updated": 1735689601000
+    },
+    "title": "Synthetic example: back up and restore a conversation",
+    "tokens": {
+      "cache": {
+        "read": 0,
+        "write": 0
+      },
+      "input": 0,
+      "output": 0,
+      "reasoning": 0
+    }
+  },
+  "messages": [
+    {
+      "id": "msg_example_user",
+      "text": "This is a fictional demo conversation. How do I restore my backed-up sessions?",
+      "time": {
+        "created": 1735689600000
+      },
+      "type": "user"
+    },
+    {
+      "id": "msg_example_note",
+      "text": "Demo note: use restore --all to preview, then add --apply to import. No real user data, model calls, secrets, or project files are included in this example.",
+      "time": {
+        "created": 1735689601000
+      },
+      "type": "system"
+    }
+  ]
+}
