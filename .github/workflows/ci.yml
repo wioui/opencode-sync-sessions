@@ -4,29 +4,64 @@ on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 
-permissions:
-  contents: read
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  RUSTUP_TOOLCHAIN: "1.100.1"
+  CARGO_TERM_COLOR: always
+  GIT_CONFIG_GLOBAL: /dev/null
+  GIT_CONFIG_NOSYSTEM: "1"
+  GIT_TERMINAL_PROMPT: "0"
 
 jobs:
   test:
-    name: Rust ${{ matrix.rust }} on ${{ matrix.os }}
+    name: Validate (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
-        rust: [stable, "1.88.0"]
+        os: [ubuntu-24.04, macos-15]
     steps:
-      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
-        with:
-          persist-credentials: false
+      - name: Get sources
+        env:
+          CI_REPOSITORY: ${{ github.repository }}
+          CI_REVISION: ${{ github.sha }}
+          CI_SERVER: ${{ github.server_url }}
+        run: |
+          set -euo pipefail
+          [[ "$CI_SERVER" == "https://github.com" ]]
+          [[ "$CI_REPOSITORY" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]
+          [[ "$CI_REVISION" =~ ^[a-f0-9]{40}$ ]]
+          git -c core.hooksPath=/dev/null init --initial-branch=main .
+          git config --local core.hooksPath /dev/null
+          git remote add origin "$CI_SERVER/$CI_REPOSITORY.git"
+          git -c credential.helper= fetch --no-tags --depth=1 origin "$CI_REVISION"
+          git -c filter.lfs.process= -c filter.lfs.smudge= -c filter.lfs.required=false checkout --detach FETCH_HEAD
+          [[ "$(git rev-parse HEAD)" == "$CI_REVISION" ]]
+      - name: Check inputs
+        run: python3 .github/scripts/check_inputs.py
+      - name: Test input checks
+        run: python3 -m unittest discover -s .github/scripts/tests -v
+      - name: Check dependencies
+        run: python3 .github/scripts/check_dependencies.py
       - name: Install Rust
-        run: rustup toolchain install "${{ matrix.rust }}" --profile minimal --component rustfmt --component clippy
-      - name: Format
-        run: rustup run "${{ matrix.rust }}" cargo fmt --all -- --check
-      - name: Lint
-        run: rustup run "${{ matrix.rust }}" cargo clippy --all-targets --locked -- -D warnings
-      - name: Test
-        run: rustup run "${{ matrix.rust }}" cargo test --all-targets --locked
+        run: |
+          rustup set auto-self-update disable
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --component rustfmt --component clippy
+          printf '%s\n' "$(dirname "$(rustup which --toolchain "$RUSTUP_TOOLCHAIN" cargo)")" >> "$GITHUB_PATH"
+      - name: Fetch locked dependencies
+        run: rustup run "$RUSTUP_TOOLCHAIN" cargo fetch --locked
+      - name: Validate
+        run: bash .github/scripts/validate.sh

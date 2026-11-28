@@ -6,7 +6,7 @@ A small Rust CLI to **back up your OpenCode V2 conversations to Git and restore 
 
 ## 1. Install
 
-Requires **[Rust 1.88+ / Cargo](https://rustup.rs/)**, **Git**, and **[OpenCode V2](https://opencode.ai/docs/)** in your `PATH`. Works on macOS and Linux.
+Requires **[Rust 1.100.1+ / Cargo](https://rustup.rs/)**, **Git**, and **[OpenCode V2](https://opencode.ai/docs/)** in your `PATH`. Works on macOS and Linux.
 
 ```sh
 cargo install --git https://github.com/wioui/opencode-sync-sessions.git --locked
@@ -37,7 +37,7 @@ Add the `export` line to your shell profile, or pass `--repo /path/to/backup` to
 
 ### Optional: daily backups on macOS
 
-After a successful push, run `opencode-sync install-agent`. It checks daily and at login while the Mac is awake. Disable with `opencode-sync uninstall-agent`. Logs are in your backup's `logs/` folder.
+After a successful push, run `opencode-sync install-agent`. It checks daily and at login while the Mac is awake; daily deduplication uses UTC dates. Disable with `opencode-sync uninstall-agent`. Logs are in your backup's `logs/` folder.
 
 If macOS blocks access under Documents, grant the installed binary **Full Disk Access** and reinstall the job. Keep the binary at its installed path.
 
@@ -91,4 +91,6 @@ cargo clippy --all-targets --locked -- -D warnings
 cargo test --all-targets --locked
 ```
 
-Tests use synthetic data, a fake OpenCode CLI and local Git remotes. CI runs on macOS and Linux. Exports use OpenCode's experimental V2 API; future API changes may require an update.
+Tests use synthetic data, a fake OpenCode CLI and local Git remotes. CI runs on macOS and Linux without repository credentials or third-party actions; compilation and tests run offline in a network-isolated environment. See [maintenance guidance](docs/maintaining.md) for repository controls and dependency checks.
+
+Exports use OpenCode's experimental V2 API; future API changes may require an update.

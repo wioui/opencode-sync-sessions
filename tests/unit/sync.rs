@@ -326,3 +326,12 @@ fn malformed_list_never_replaces_existing_index() {
     );
     assert_eq!(std::fs::read(fixture.repo.index_path()).unwrap(), before);
 }
+
+#[test]
+fn scheduled_backups_compare_utc_dates_even_with_non_utc_timestamps() {
+    use time::{OffsetDateTime, format_description::well_known::Rfc3339};
+    let now = OffsetDateTime::parse("2026-11-28T00:30:00Z", &Rfc3339).unwrap();
+    assert!(crate::sync::same_utc_day("2026-11-27T20:00:00-05:00", now).unwrap());
+    assert!(!crate::sync::same_utc_day("2026-11-28T01:00:00+02:00", now).unwrap());
+    assert!(crate::sync::same_utc_day("invalid timestamp", now).is_err());
+}

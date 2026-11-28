@@ -205,7 +205,7 @@ fn scheduled_skip_never_calls_opencode_or_initializes_git() {
     let fixture = Fixture::new();
     fixture.json(
         ".state.json",
-        json!({"last_success_at": chrono::Utc::now().to_rfc3339()}),
+        json!({"last_success_at": time::OffsetDateTime::now_utc().format(&time::format_description::well_known::Rfc3339).unwrap()}),
     );
     let mut command = fixture.command();
     fixture.fake_opencode(&mut command);

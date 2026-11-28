@@ -294,3 +294,17 @@ fn list_filters_case_insensitively_and_sorts_by_updated() {
     assert_eq!(fixture.repo.list(Some("ses_older")).unwrap()["count"], 1);
     assert_eq!(fixture.repo.list(Some("absent")).unwrap()["count"], 0);
 }
+
+#[test]
+fn timestamps_keep_the_existing_utc_seconds_format() {
+    use time::{OffsetDateTime, format_description::well_known::Rfc3339};
+    let timestamp = OffsetDateTime::parse("2026-11-28T15:30:45.987654321+02:00", &Rfc3339).unwrap();
+    assert_eq!(
+        crate::storage::format_timestamp(timestamp).unwrap(),
+        "2026-11-28T13:30:45Z"
+    );
+    let now = crate::storage::utc_now();
+    assert!(OffsetDateTime::parse(&now, &Rfc3339).is_ok());
+    assert!(now.ends_with('Z'));
+    assert!(!now.contains('.'));
+}

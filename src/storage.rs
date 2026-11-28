@@ -2,11 +2,11 @@ use std::fs::{self, File, OpenOptions};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 
-use chrono::{DateTime, SecondsFormat, Utc};
 use flate2::{Compression, GzBuilder, read::MultiGzDecoder};
 use fs2::FileExt;
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
+use time::{OffsetDateTime, UtcOffset, format_description::well_known::Rfc3339};
 
 use crate::{Result, SyncError};
 
@@ -28,7 +28,16 @@ pub(crate) struct RepoLock {
 }
 
 pub(crate) fn utc_now() -> String {
-    Utc::now().to_rfc3339_opts(SecondsFormat::Secs, true)
+    format_timestamp(OffsetDateTime::now_utc()).expect("system clock is in the RFC 3339 range")
+}
+
+pub(crate) fn format_timestamp(timestamp: OffsetDateTime) -> Result<String> {
+    timestamp
+        .to_offset(UtcOffset::UTC)
+        .replace_nanosecond(0)
+        .expect("zero nanoseconds is valid")
+        .format(&Rfc3339)
+        .map_err(|_| SyncError::new("Timestamp cannot be represented as RFC 3339."))
 }
 
 pub(crate) fn json_bytes(value: &Value) -> Result<Vec<u8>> {
@@ -296,7 +305,7 @@ impl Repository {
                 .cloned()
                 .unwrap_or_default();
             record.extend(session_meta(&transcript["info"])?);
-            let modified: DateTime<Utc> = fs::metadata(self.session_path(&relative)?)?
+            let modified: OffsetDateTime = fs::metadata(self.session_path(&relative)?)?
                 .modified()?
                 .into();
             record.extend(
@@ -305,7 +314,7 @@ impl Repository {
                     "file": relative,
                     "sha256": format!("{:x}", Sha256::digest(&raw)),
                     "bytes": raw.len(),
-                    "backed_up_at": modified.to_rfc3339_opts(SecondsFormat::Secs, true),
+                    "backed_up_at": format_timestamp(modified)?,
                 })
                 .as_object()
                 .expect("objet JSON")

@@ -4,8 +4,8 @@ use std::fs;
 use std::io::Write;
 use std::path::Path;
 
-use chrono::Utc;
 use serde_json::{Value, json};
+use time::OffsetDateTime;
 
 use crate::config::{ensure_backup_folder, validate_remote};
 use crate::process::checked;
@@ -245,7 +245,8 @@ impl<R: CommandRunner> GitBackend for Git<'_, R> {
         let committed = match diff.code {
             Some(0) => false,
             Some(1) => {
-                let timestamp = Utc::now().format("%Y-%m-%d %H:%M UTC");
+                let now = OffsetDateTime::now_utc();
+                let timestamp = format!("{} {:02}:{:02} UTC", now.date(), now.hour(), now.minute());
                 self.command(
                     repo,
                     &[

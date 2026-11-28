@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 
-use chrono::{DateTime, Local};
 use serde_json::{Value, json};
+use time::{OffsetDateTime, UtcOffset, format_description::well_known::Rfc3339};
 
 use crate::storage::{info_id, session_meta, utc_now};
 use crate::{GitBackend, Repository, Result, SessionSource};
@@ -33,14 +33,11 @@ impl Repository {
         let _lock = self.lock()?;
         if options.scheduled
             && let Some(last_success) = self.load_state()?["last_success_at"].as_str()
+            && same_utc_day(last_success, OffsetDateTime::now_utc())?
         {
-            let last_success = DateTime::parse_from_rfc3339(last_success)
-                .map_err(|_| crate::SyncError::new("Invalid last-backup timestamp."))?;
-            if last_success.with_timezone(&Local).date_naive() == Local::now().date_naive() {
-                return Ok(
-                    json!({"skipped": true, "reason": "A complete remote backup already succeeded today."}),
-                );
-            }
+            return Ok(
+                json!({"skipped": true, "reason": "A complete remote backup already succeeded today (UTC)."}),
+            );
         }
         // Validate the destination BEFORE reading or exporting conversations.
         git.prepare(self, options.push)?;
@@ -127,4 +124,10 @@ impl Repository {
         self.save_state(state_update)?;
         Ok(report)
     }
+}
+
+pub(crate) fn same_utc_day(last_success: &str, now: OffsetDateTime) -> Result<bool> {
+    let last_success = OffsetDateTime::parse(last_success, &Rfc3339)
+        .map_err(|_| crate::SyncError::new("Invalid last-backup timestamp."))?;
+    Ok(last_success.to_offset(UtcOffset::UTC).date() == now.to_offset(UtcOffset::UTC).date())
 }
