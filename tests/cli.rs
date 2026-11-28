@@ -4,21 +4,32 @@ use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::process::{Command, Output};
+use std::sync::{Mutex, MutexGuard};
 
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
+// Forked children can briefly inherit another thread's writable executable FD
+// before exec closes it, causing ETXTBSY on Linux. Serialize fixture lifetimes
+// so copying/writing executables cannot overlap another fixture's child launch.
+static EXECUTABLE_FIXTURES: Mutex<()> = Mutex::new(());
+
 struct Fixture {
     directory: TempDir,
+    _execution_guard: MutexGuard<'static, ()>,
 }
 
 impl Fixture {
     fn new() -> Self {
+        let execution_guard = EXECUTABLE_FIXTURES
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let fixture = Self {
             directory: tempfile::Builder::new()
                 .prefix("opencode-sync-cli-")
                 .tempdir()
                 .unwrap(),
+            _execution_guard: execution_guard,
         };
         fs::create_dir(fixture.root().join("home")).unwrap();
         fixture
